@@ -1,4 +1,6 @@
 public class GameEngine {
+    private static final int MAX_ATTEMPTS = 10;
+
     private final int min;
     private final int max;
     private int target;
@@ -6,6 +8,7 @@ public class GameEngine {
     private boolean gameWon;
     private boolean userQuit;
     private boolean hintsEnabled;
+    private boolean gameOver;
 
     public GameEngine(int min, int max) {
         this.min = min;
@@ -14,36 +17,59 @@ public class GameEngine {
         this.gameWon = false;
         this.userQuit = false;
         this.hintsEnabled = true;
+        this.gameOver = false;
         reset();
     }
 
     public GuessResult makeGuess(int guess) {
-        // Check if user wants to quit (negative number)
+        // Quit (does not consume an attempt)
         if (guess < 0) {
             userQuit = true;
             return new GuessResult(false, "Exiting game...", attempts);
         }
 
+        // If already over, just report
+        if (gameOver) {
+            return new GuessResult(
+                false,
+                "Game Over! You've used all " + MAX_ATTEMPTS + " attempts. The number was " + target + ".",
+                attempts
+            );
+        }
+
+        // Normal guess consumes an attempt
         attempts++;
 
+        // Win (do NOT set gameOver on win)
         if (guess == target) {
             gameWon = true;
-            return new GuessResult(true,
-                    "Correct! You guessed it in " + attempts + " attempts.", attempts);
-        } else {
-            // Build result with full messages, and attach a separate hint string
-            GuessResult result;
-            if (guess < target) {
-                result = new GuessResult(false, "Too low! Try a higher number.", attempts);
-            } else {
-                result = new GuessResult(false, "Too high! Try a lower number.", attempts);
-            }
-            String hint = getHint(guess); // may be empty
-            if (!hint.isEmpty()) {
-                result.setHint(hint);
-            }
-            return result;
+            return new GuessResult(true, "Correct! You guessed it in " + attempts + " attempts.", attempts);
         }
+
+        // Remaining attempts after this miss
+        int remaining = MAX_ATTEMPTS - attempts;
+
+        // If no attempts left, end game now
+        if (remaining <= 0) {
+            gameOver = true;
+            return new GuessResult(
+                false,
+                "Game Over! You've used all " + MAX_ATTEMPTS + " attempts. The number was " + target + ".",
+                attempts
+            );
+        }
+
+        // High/low message; attach hint + remaining attempts
+        GuessResult result = (guess < target)
+            ? new GuessResult(false, "Too low! Try a higher number.", attempts)
+            : new GuessResult(false, "Too high! Try a lower number.", attempts);
+
+        String hint = getHint(guess); // may be empty
+        if (!hint.isEmpty()) {
+            result.setHint(hint);
+        }
+        result.setRemainingAttempts(remaining);
+        return result;
     }
 
     public void reset() {
@@ -51,6 +77,7 @@ public class GameEngine {
         attempts = 0;
         gameWon = false;
         userQuit = false;
+        gameOver = false;
     }
 
     public boolean isGameWon() {
@@ -61,8 +88,16 @@ public class GameEngine {
         return userQuit;
     }
 
+    public boolean isGameOver() {
+        return gameOver;
+    }
+
     public int getAttempts() {
         return attempts;
+    }
+
+    public int getMaxAttempts() {
+        return MAX_ATTEMPTS;
     }
 
     public int getMin() {
@@ -82,15 +117,13 @@ public class GameEngine {
     }
 
     private String getHint(int guess) {
-        if (!hintsEnabled) {
-            return "";
-        }
+        if (!hintsEnabled) return "";
 
         int diff = Math.abs(target - guess);
         if (attempts >= 3 && diff <= 10) {
-            return " HINT: You're very close!";
+            return "HINT: You're very close!";
         } else if (attempts >= 5 && diff <= 20) {
-            return " HINT: Getting warmer!";
+            return "HINT: Getting warmer!";
         }
         return "";
     }
