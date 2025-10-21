@@ -7,6 +7,7 @@ public class GameEngine {
     private int attempts;
     private boolean gameWon;
     private boolean userQuit;
+    private boolean hintsEnabled;
     private boolean gameOver;
 
     public GameEngine(int min, int max) {
@@ -15,47 +16,40 @@ public class GameEngine {
         this.attempts = 0;
         this.gameWon = false;
         this.userQuit = false;
+        this.hintsEnabled = true;
         this.gameOver = false;
         reset();
     }
 
     public GuessResult makeGuess(int guess) {
-<<<<<<< HEAD
-=======
-        // Check if user wants to quit (negative number)
-    	// quit (no attempts)
+        // Quit (does not consume an attempt)
         if (guess < 0) {
             userQuit = true;
             return new GuessResult(false, "Exiting game...", attempts);
         }
 
+        // If already over, just report
         if (gameOver) {
-        	return new GuessResult (false, "Game Over! You've used all "
-        			+ MAX_ATTEMPTS + " attepts. The number was " + target + ".", attempts);
+            return new GuessResult(
+                false,
+                "Game Over! You've used all " + MAX_ATTEMPTS + " attempts. The number was " + target + ".",
+                attempts
+            );
         }
-        
-        // normal guess
-        //
->>>>>>> 585c70f (Implement max attempts logic and game over condition)
+
+        // Normal guess consumes an attempt
         attempts++;
-        
-        // win does NOT set gameOver (per tests)
+
+        // Win (do NOT set gameOver on win)
         if (guess == target) {
             gameWon = true;
             return new GuessResult(true, "Correct! You guessed it in " + attempts + " attempts.", attempts);
-<<<<<<< HEAD
-        } else if (guess < target) {
-            return new GuessResult(false, "Too low!", attempts);
-        } else {
-            return new GuessResult(false, "Too high!", attempts);
-=======
->>>>>>> 585c70f (Implement max attempts logic and game over condition)
         }
-        
-        // remaining attempts after this miss
+
+        // Remaining attempts after this miss
         int remaining = MAX_ATTEMPTS - attempts;
-        
-        // if no attempts left, end game now
+
+        // If no attempts left, end game now
         if (remaining <= 0) {
             gameOver = true;
             return new GuessResult(
@@ -64,18 +58,18 @@ public class GameEngine {
                 attempts
             );
         }
-        
-        //high/low with remaining attempts noted
-        //
-        GuessResult result;
-        if (guess < target) {
-        	result = new GuessResult(false, "Too low! Try a higher number.", attempts);
-        } else {
-        	result = new GuessResult(false, "Too high! Try a lower number.", attempts);
+
+        // High/low message; attach hint + remaining attempts
+        GuessResult result = (guess < target)
+            ? new GuessResult(false, "Too low! Try a higher number.", attempts)
+            : new GuessResult(false, "Too high! Try a lower number.", attempts);
+
+        String hint = getHint(guess); // may be empty
+        if (!hint.isEmpty()) {
+            result.setHint(hint);
         }
-        
         result.setRemainingAttempts(remaining);
-        return result; 
+        return result;
     }
 
     public void reset() {
@@ -90,10 +84,10 @@ public class GameEngine {
         return gameWon;
     }
 
-
     public boolean hasUserQuit() {
-        return userQuit; 
+        return userQuit;
     }
+
     public boolean isGameOver() {
         return gameOver;
     }
@@ -112,6 +106,26 @@ public class GameEngine {
 
     public int getMax() {
         return max;
+    }
+
+    public boolean isHintsEnabled() {
+        return hintsEnabled;
+    }
+
+    public void setHintsEnabled(boolean enabled) {
+        this.hintsEnabled = enabled;
+    }
+
+    private String getHint(int guess) {
+        if (!hintsEnabled) return "";
+
+        int diff = Math.abs(target - guess);
+        if (attempts >= 3 && diff <= 10) {
+            return "HINT: You're very close!";
+        } else if (attempts >= 5 && diff <= 20) {
+            return "HINT: Getting warmer!";
+        }
+        return "";
     }
 
     // For testing purposes only
