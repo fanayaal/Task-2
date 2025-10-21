@@ -6,51 +6,49 @@ public class GameEngine {
     private int target;
     private int attempts;
     private boolean gameWon;
-//<<<<<<< HEAD
     private boolean userQuit;
-//=======
     private boolean gameOver;
-//>>>>>>> 45aa640 (Add maxAttempts constant and game over state)
+    private boolean hintsEnabled;
 
     public GameEngine(int min, int max) {
         this.min = min;
         this.max = max;
         this.attempts = 0;
         this.gameWon = false;
-//<<<<<<< HEAD
         this.userQuit = false;
-//=======
         this.gameOver = false;
-//>>>>>>> 45aa640 (Add maxAttempts constant and game over state)
+        this.hintsEnabled = true;
         reset();
     }
 
     public GuessResult makeGuess(int guess) {
-        // Check if user wants to quit (negative number)
-    	// quit (no attempts)
+        // quit (no attempts consumed)
         if (guess < 0) {
             userQuit = true;
             return new GuessResult(false, "Exiting game...", attempts);
         }
 
+        // if already over, just report
         if (gameOver) {
-        	return new GuessResult (false, "Game Over! You've used all "
-        			+ MAX_ATTEMPTS + " attepts. The number was " + target + ".", attempts);
+            return new GuessResult(
+                false,
+                "Game Over! You've used all " + MAX_ATTEMPTS + " attempts. The number was " + target + ".",
+                attempts
+            );
         }
-        
-        // normal guess
-        //
+
+        // normal guess consumes an attempt
         attempts++;
-        
-        // win does NOT set gameOver (per tests)
+
+        // win (tests say: do NOT set gameOver on win)
         if (guess == target) {
             gameWon = true;
             return new GuessResult(true, "Correct! You guessed it in " + attempts + " attempts.", attempts);
         }
-        
+
         // remaining attempts after this miss
         int remaining = MAX_ATTEMPTS - attempts;
-        
+
         // if no attempts left, end game now
         if (remaining <= 0) {
             gameOver = true;
@@ -60,19 +58,24 @@ public class GameEngine {
                 attempts
             );
         }
-        
-        //high/low with remaining attempts noted
-        //
+
+        // high/low message, attach hint + remaining attempts
         GuessResult result;
         if (guess < target) {
-        	result = new GuessResult(false, "Too low! Try a higher number.", attempts);
+            result = new GuessResult(false, "Too low! Try a higher number.", attempts);
         } else {
-        	result = new GuessResult(false, "Too high! Try a lower number.", attempts);
+            result = new GuessResult(false, "Too high! Try a lower number.", attempts);
         }
-        
+
+        String hint = getHint(guess); // may be empty
+        if (!hint.isEmpty()) {
+            result.setHint(hint);
+        }
+
         result.setRemainingAttempts(remaining);
-        return result; 
+        return result;
     }
+
 
     public void reset() {
         target = Utils.randomInt(min, max);
@@ -86,14 +89,11 @@ public class GameEngine {
         return gameWon;
     }
 
-//<<<<<<< HEAD
     public boolean hasUserQuit() {
         return userQuit; 
     }
-//=======
     public boolean isGameOver() {
         return gameOver;
-//>>>>>>> 45aa640 (Add maxAttempts constant and game over state)
     }
 
     public int getAttempts() {
@@ -110,6 +110,28 @@ public class GameEngine {
 
     public int getMax() {
         return max;
+    }
+
+    public boolean isHintsEnabled() {
+        return hintsEnabled;
+    }
+
+    public void setHintsEnabled(boolean enabled) {
+        this.hintsEnabled = enabled;
+    }
+
+    private String getHint(int guess) {
+        if (!hintsEnabled) {
+            return "";
+        }
+
+        int diff = Math.abs(target - guess);
+        if (attempts >= 3 && diff <= 10) {
+            return " HINT: You're very close!";
+        } else if (attempts >= 5 && diff <= 20) {
+            return " HINT: Getting warmer!";
+        }
+        return "";
     }
 
     // For testing purposes only
